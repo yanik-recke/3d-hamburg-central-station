@@ -8,10 +8,10 @@ const lamp=new T.MeshBasicMaterial({color:0xfffef3})
 // Local room coordinates in metres, looking down -Z. The map uses the same
 // platform axes, but keeps roofs and dense interior fittings out of overhead views.
 export const rooms=[
- {id:'nord',title:'Hbf Nord · U2 / U4',line:'U2 U4',station:'Hauptbahnhof Nord',train:'U2  Mümmelmannsberg',via:'über Berliner Tor',x:1.55,span:138},
+ {id:'nord',title:'Hbf Nord · U2 / U4',line:'U2 U4',station:'Hauptbahnhof Nord',train:'U2  Mümmelmannsberg',via:'über Berliner Tor',feed:{stop:'Hauptbahnhof Nord',track:'1'},x:1.55,span:138},
  {id:'sued',title:'Hbf Süd · Ticket hall',hall:true,span:40,x:0},
- {id:'u3',title:'Hbf Süd · U3',line:'U3',station:'Hauptbahnhof Süd',train:'U3  Barmbek',via:'über Rathaus · St. Pauli',span:94,x:1.6},
- {id:'u1',title:'Hbf Süd · U1',line:'U1',station:'Hauptbahnhof Süd',train:'U1  Farmsen',via:'über Lübecker Straße',span:106,x:-2.3},
+ {id:'u3',title:'Hbf Süd · U3',line:'U3',station:'Hauptbahnhof Süd',train:'U3  Barmbek',via:'über Rathaus · St. Pauli',feed:{stop:'Hauptbahnhof Süd',track:'4'},span:94,x:1.6},
+ {id:'u1',title:'Hbf Süd · U1',line:'U1',station:'Hauptbahnhof Süd',train:'U1  Farmsen',via:'über Lübecker Straße',feed:{stop:'Hauptbahnhof Süd',track:'2'},span:106,x:-2.3},
  {id:'sb',title:'S-Bahn · Gleis 1 / 2',line:'S',station:'Hamburg Hbf',train:'S1  Wedel',via:'über Jungfernstieg',span:160,x:-2.3},
  {id:'pass',title:'S-Bahn · South tunnel',hall:true,span:34,x:0},
  {id:'halleA',title:'Hbf Nord · Halle A',hall:true,span:38,x:0},
@@ -213,7 +213,7 @@ export function buildRoom(room,joined=false){
    // displays and their hangers inside the actual length of the vault.
    for(const z of u3?[-24,0,25]:sb?[-18,9]:[-32,-8,17,38]){
      if(Math.abs(z)>half-1)continue
-     suspended(x,z,2.83,2.94,.76,display(room.train,room.via,u3||sb),roof)
+     suspended(x,z,2.83,2.94,.76,display(room.train,room.via,u3||sb,room.feed),roof)
      box(x+1.93,2.83,z,.88,.79,.18,black)
      for(const s of [-1,1])panel(x+1.93,2.83,z+s*.096,.71,.71,dial(),s===1?0:pi)
      if(!u3&&z-12>-half+.5)suspended(x,z-12,2.85,3.4,.51,board(sb?'Ausgang · U-Bahn ↑':'Ausgang · Hauptbahnhof ↑','S',white,'#171c1e'),roof)

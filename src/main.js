@@ -9,6 +9,7 @@ import {cityView} from './city/lod3.js'
 import {streetViews} from './walk/free-walk.js'
 import {frameCutaway,transitLabels} from './ui/cutaway.js'
 import {walkthrough} from './walk/walkthrough.js'
+import {startDepartures,onDepartures} from './core/departures.js'
 import {mapFinishes} from './interior/interiors.js'
 import {setup,plan,overlay,inspecting,selectedJourney,loadJourney} from './ui/transfers.js'
 import * as T from 'three'
@@ -177,6 +178,9 @@ function draw(){
  }
 }
 controls.addEventListener('change',motion.request)
+// The boards repaint themselves. Show the new textures.
+onDepartures(motion.request)
+startDepartures()
 function setView(mode,keepPose=false,opening=false){
  if(view==='Walk'){
    walk.stop()

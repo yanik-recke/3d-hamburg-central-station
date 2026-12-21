@@ -127,8 +127,8 @@ export function walkWorld(){
  function platform(id,a,b,reverse=false){
    const dx=b[0]-a[0],dz=b[2]-a[2],span=Math.hypot(dx,dz)
    const config={...rooms.find(r=>r.id===id),span,reverse}
-   if(reverse&&id==='u3'){config.train='U3  Wandsbek-Gartenstadt';config.via='über Berliner Tor'}
-   if(reverse&&id==='nord'){config.train='U2  Niendorf Nord';config.via='über Jungfernstieg'}
+   if(reverse&&id==='u3'){config.train='U3  Wandsbek-Gartenstadt';config.via='über Berliner Tor';config.feed={...config.feed,track:'3'}}
+   if(reverse&&id==='nord'){config.train='U2  Niendorf Nord';config.via='über Jungfernstieg';config.feed={...config.feed,track:'2'}}
    const group=buildRoom(config,true)
    group.position.fromArray(mix(a,b,.5))
    group.rotation.y=Math.atan2(-dx,-dz)+(reverse?pi:0)

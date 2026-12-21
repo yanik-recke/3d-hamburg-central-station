@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {onDepartures} from './departures.js'
 
 // Opal glass for lit fixtures. Batch them separately so they stay bright under the roof.
 export const opal=new T.MeshStandardMaterial({color:0xffe6b2,emissive:0xffcd80,emissiveIntensity:.88})
@@ -10,7 +11,8 @@ function paint(key,w,h,fn,Material=T.MeshBasicMaterial){
  const c=document.createElement('canvas')
  c.width=w;c.height=h
  const g=c.getContext('2d')
- fn(g,w,h)
+ // Repainting starts from the same context state as the first drawing.
+ g.save();fn(g,w,h);g.restore()
  const map=new T.CanvasTexture(c)
  map.colorSpace=T.SRGBColorSpace
  map.wrapS=map.wrapT=T.RepeatWrapping
@@ -20,6 +22,46 @@ function paint(key,w,h,fn,Material=T.MeshBasicMaterial){
  return mat
 }
 const ink='#14202b'
+
+// Boards that repaint with live departures. `rows` returns false to keep the
+// placeholder drawing, e.g. when there is nothing to show for this board.
+const screens=new Map()
+let departed=null
+function repaint({map,base,rows}){
+ const c=map.image,g=c.getContext('2d')
+ const due=departed?.filter(d=>d.time>Date.now()-30000)
+ g.save();base(g,c.width,c.height);g.restore()
+ if(due){
+   g.save()
+   if(rows(g,c.width,c.height,due)===false){g.restore();g.save();base(g,c.width,c.height)}
+   g.restore()
+ }
+ map.needsUpdate=true
+}
+function live(mat,base,rows){
+ if(screens.has(mat))return mat
+ const screen={map:mat.map,base,rows}
+ screens.set(mat,screen)
+ if(departed)repaint(screen)
+ return mat
+}
+onDepartures(list=>{
+ departed=list
+ for(const screen of screens.values())repaint(screen)
+})
+const clock=new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})
+// Planned time, destination and delay in fixed columns.
+function row(g,d,y,{time,line,dest,width,note,size=24}){
+ g.textAlign='left';g.textBaseline='alphabetic';g.font='bold '+size+'px Arial'
+ g.fillStyle='#fff';g.fillText(clock.format(d.planned),time,y)
+ g.fillText(d.line,line,y,dest-line-10)
+ g.font=size+'px Arial';g.fillText(d.dest,dest,y,width)
+ if(d.cancelled||d.delay>0){
+   g.fillStyle='#ffd35a';g.font='bold '+Math.round(size*.85)+'px Arial'
+   g.fillText(d.cancelled?'fällt aus':'+'+d.delay,note,y)
+ }
+}
+const until=d=>d.cancelled?'fällt aus':d.time-Date.now()<60000?'sofort':Math.round((d.time-Date.now())/60000)+' min'
 const colors={U1:'#1063a6',U2:'#d2254e',U3:'#ffcd19',U4:'#008e8f',S:'#008846',S1:'#008946',S3:'#70268b',DB:'#d52a29'}
 export function board(label,lines='',bg=ink,fg='white'){
  return paint([label,lines,bg,fg].join('|'),1024,144,(g,w,h)=>{
@@ -41,24 +83,43 @@ export function board(label,lines='',bg=ink,fg='white'){
    }else g.fillText(label,(w+x-15)/2,77,w-x-34)
  })
 }
-// IMG_8279. Suggest the columns without publishing a fictitious timetable.
+// IMG_8279. Long-distance and regional trains. Without live data, suggest
+// the columns without publishing a fictitious timetable.
 export function departures(){
- return paint('south-departures',768,480,(g,w,h)=>{
-   g.fillStyle='#133e89';g.fillRect(0,0,w,h)
+ function frame(g,w){
+   g.fillStyle='#133e89';g.fillRect(0,0,w,480)
+   g.textAlign='left';g.textBaseline='alphabetic'
    g.fillStyle='white';g.font='bold 34px Arial'
    g.fillText('Abfahrt / Departure',22,46)
    g.fillText('Gleis',656,46)
-   for(let i=0;i<10;i++){
-     const y=70+i*40
-     g.fillStyle='#97bae2';g.fillRect(0,y,w,2)
-     g.fillStyle='#d8edff'
+   g.fillStyle='#97bae2'
+   for(let i=0;i<10;i++)g.fillRect(0,70+i*40,w,2)
+ }
+ function base(g,w){
+   frame(g,w)
+   g.fillStyle='#d8edff'
+   for(let i=0;i<10;i++)
      for(const [x,length] of [[22,72],[116,52],[196,180+i*53%210],[680,34]])
-       g.fillRect(x,y+14,length,12)
-   }
+       g.fillRect(x,84+i*40,length,12)
+ }
+ return live(paint('south-departures',768,480,base),base,(g,w,h,list)=>{
+   // Like the station boards, list by planned time.
+   const trains=list.filter(d=>d.kind==='long'||d.kind==='regional')
+     .sort((a,b)=>a.planned-b.planned).slice(0,10)
+   if(!trains.length)return false
+   frame(g,w)
+   trains.forEach((d,i)=>{
+     const y=99+i*40
+     row(g,d,y,{time:22,line:106,dest:232,width:300,note:546})
+     g.fillStyle='#fff';g.font='bold 24px Arial';g.fillText(d.track??'–',668,y,88)
+   })
  })
 }
-export function display(line,via,blue=false){
- return paint(line+via+blue,1024,256,(g,w,h)=>{
+// U-Bahn indicator. `feed` names the stop and track whose next two departures
+// replace the fixed destination.
+export function display(line,via,blue=false,feed){
+ function draw(g,w,h,line,via){
+   g.textAlign='left';g.textBaseline='alphabetic'
    g.fillStyle=blue?'#133e89':'#11161a';g.fillRect(0,0,w,h)
    g.font='bold 79px monospace';g.fillStyle=blue?'#ffffff':'#fed15a';g.fillText(line,30,94,952)
    g.font='bold 53px monospace';g.fillStyle=blue?'#d8edff':'#ff923e';g.fillText(via,33,185,950)
@@ -66,6 +127,15 @@ export function display(line,via,blue=false){
    g.fillStyle='#131b2390'
    for(let i=0;i<w;i+=6)g.fillRect(i,0,1.3,h)
    for(let i=0;i<h;i+=6)g.fillRect(0,i,w,1.3)
+ }
+ const base=(g,w,h)=>draw(g,w,h,line,via)
+ const mat=paint([line,via,blue,feed?.stop,feed?.track].join('|'),1024,256,base)
+ if(!feed)return mat
+ return live(mat,base,(g,w,h,list)=>{
+   const next=list.filter(d=>d.kind==='u'&&d.stop===feed.stop&&d.track===feed.track)
+   if(!next.length)return false
+   const text=d=>d?d.line+'  '+d.dest+'   '+until(d):''
+   draw(g,w,h,text(next[0]),text(next[1]))
  })
 }
 export function surface(color,nx=8,ny=8,finish='wall'){
@@ -218,7 +288,7 @@ export function machine(){
 }
 
 // Square enamel section signs and the two-line electronic indicators at
-// platform level. These carry fixed illustrations, no live departures.
+// platform level. Indicators show live departures when there are some.
 export function sectorTile(text){
  return paint('section-'+text,192,192,(g,w,h)=>{
    g.fillStyle='#182e60';g.fillRect(0,0,w,h)
@@ -229,7 +299,8 @@ export function sectorTile(text){
 }
 export function railDisplay(track,reverse=false){
  const sb=track<5
- return paint('track-'+track+'-'+reverse,768,sb?192:300,(g,w,h)=>{
+ function base(g,w,h){
+   g.textBaseline='alphabetic'
    if(!sb){
      // Keep the large number on the track side when seen from either
      // end. Abstract rows below the blue header stand in for arrivals.
@@ -265,6 +336,32 @@ export function railDisplay(track,reverse=false){
      g.fillRect(x,151,w,11);g.fillRect(x,183,w*.74,9)
    }
    g.restore()
+ }
+ const mat=paint('track-'+track+'-'+reverse,768,sb?192:300,base)
+ return live(mat,base,(g,w,h,list)=>{
+   const next=list.filter(d=>d.kind!=='u'&&parseInt(d.track)===track)
+   // Regional trains come without a platform, so an empty mainline
+   // indicator does not mean that no train is due.
+   if(!next.length)return false
+   const right=Boolean(track%2)!==reverse
+   if(!sb){
+     g.fillStyle='#0a2871';g.fillRect(0,124,w,h-124)
+     next.slice(0,3).forEach((d,i)=>row(g,d,170+i*51,{time:24,line:128,dest:290,width:340,note:652,size:30}))
+     return
+   }
+   g.scale(.8,.8)
+   const numberAt=right?804:0,x=numberAt?0:156
+   g.fillStyle='#171a20';g.fillRect(x,0,804,240)
+   g.textAlign='left';g.textBaseline='alphabetic'
+   g.fillStyle='#ffcd68';g.font='bold 68px Arial'
+   g.fillText(next[0].line+'  '+next[0].dest,x+23,91,760)
+   g.fillStyle='#efaa56';g.fillRect(x+20,119,756,4)
+   g.font='bold 46px Arial'
+   g.fillText(clock.format(next[0].planned)+'   '+until(next[0]),x+23,176,760)
+   if(next[1]){
+     g.font='34px Arial'
+     g.fillText('danach  '+next[1].line+'  '+next[1].dest+'   '+until(next[1]),x+23,224,760)
+   }
  })
 }
 

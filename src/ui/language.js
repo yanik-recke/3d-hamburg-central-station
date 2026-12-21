@@ -35,6 +35,7 @@ const de={
  'About this model':'Über das Modell',
  'Unofficial model, not affiliated with DB, HVV or Philips. No guarantee of 100% accuracy.':'Inoffizielles Modell, nicht verbunden mit DB, HVV oder Philips. Keine Garantie auf 100%ige Korrektheit.',Imprint:'Impressum',
  'Building geometry:':'Gebäudegeometrie:','data modified':'Daten geändert',
+ 'Live departures: Transitous, without guarantee ↗':'Live-Abfahrten: Transitous, ohne Gewähr ↗',
  'DB station plan ↗':'DB-Bahnhofsplan ↗','DB lift status ↗':'DB-Aufzugstatus ↗',
  'Regional / long-distance':'Regional- und Fernverkehr','No lift-only connection mapped here':'Keine reine Aufzugsverbindung erfasst',
  'Choose another stop or turn off Lifts only.':'Anderes Ziel wählen oder „Nur Aufzüge“ ausschalten.',

@@ -25,6 +25,16 @@ The app is a static Vite front end. Three of these sources need a small server-s
 
 ---
 
+## Live departures (implemented)
+
+`src/core/departures.js` asks Transitous (`/api/v6/stoptimes`) once a minute while the page is visible. Visitors' browsers call it directly, so their IP addresses reach Transitous; mention this in the privacy notice. Checked on 21 December 2026:
+
+- **Platforms:** long-distance and U-Bahn departures carry a track. **Regional trains carry none**, so the hall board shows “–” and the platform indicators leave them out. S-Bahn tracks are derived from line and direction.
+- **U1 eastbound** did not appear at Hauptbahnhof Süd, so that indicator keeps its fixed text.
+- **Terms** (<https://transitous.org/api/>): only for open-source, non-commercial projects, with a visible link to <https://transitous.org/sources/> and contact details on the website. This repository has no licence file yet.
+
+DB OpenBoards (below) would add the regional platforms, but needs a key and a server-side proxy.
+
 ## 1. Train departures and arrivals
 
 ### DB OpenBoards (official, recommended)

@@ -49,7 +49,7 @@ Three.js station explorer built with Vite. Preserve the current UI unless the ta
   - **Secondary:** `--paper-2` with `--bevel-soft`.
   - **Primary:** `--blue` with `--bevel`. Use at most one per panel.
 - Show state with `aria-pressed` or `aria-expanded`. Pressed buttons use `--blue` with `--bevel`. Use white text only on `--blue`, `--slate` or line colours.
-- Type: Arial for text, `--mono` for labels, `small`, bearings and distances. Load no web fonts and request nothing from outside.
+- Type: Arial for text, `--mono` for labels, `small`, bearings and distances. Load no web fonts. The only outside request is the live departure feed (`core/departures.js`).
 - Map pins are square, `--slate`, with a 2 px `--paper` border and a hard shadow. U-Bahn and S-Bahn pins, route-step chips (`--color`) and the route line keep their line colours. The route overlay blue must match the 3D walk route.
 - Generate pixel art (logo, wordmark, favicons) with `node tools/favicons/build.mjs`, which writes to `public/`. Edit the generator, not the files in `public/`. Show pixel art at whole-number scales with `image-rendering:pixelated`: logo 48 px, wordmark 30 px (20 px at ≤740 px). Keep alt text on the wordmark.
 - Keep the header height stable. Panels sit at fixed offsets below it, and `frameCutaway` and the cutaway pins measure the `header` bottom.
